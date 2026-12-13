@@ -4,6 +4,7 @@ import argparse
 import sys
 import uuid
 from pathlib import Path
+from typing import Optional
 
 from src.graph import create_chat_app, run_swarm
 
@@ -12,7 +13,7 @@ try:
     from rich.markdown import Markdown
     from rich.panel import Panel
 
-    _CONSOLE = Console()
+    _CONSOLE: Optional[Console] = Console()
     HAS_RICH = True
 except ImportError:
     _CONSOLE = None
@@ -34,7 +35,7 @@ Example Prompts:
 
 
 def _print_info(msg: str) -> None:
-    if HAS_RICH:
+    if HAS_RICH and _CONSOLE is not None:
         _CONSOLE.print(msg)
     else:
         print(msg)
@@ -44,7 +45,7 @@ def _print_answer(answer: str, agents_visited: list[str], active_agent: str) -> 
     meta = f"Active: {active_agent}"
     if agents_visited:
         meta = f"Swarm path: {' -> '.join(agents_visited)} | {meta}"
-    if HAS_RICH:
+    if HAS_RICH and _CONSOLE is not None:
         _CONSOLE.print(f"[dim]{meta}[/dim]")
         _CONSOLE.print(Panel(Markdown(answer), title="Business Swarm Assistant", border_style="cyan"))
     else:
@@ -56,13 +57,12 @@ def _print_answer(answer: str, agents_visited: list[str], active_agent: str) -> 
 
 def _list_project_files() -> None:
     root = Path(__file__).resolve().parent
-    files = []
-    for p in sorted(root.rglob("*")):
-        if any(part.startswith(".") or part == "__pycache__" for part in p.parts):
-            continue
-        if p.is_file():
-            files.append(str(p.relative_to(root)))
-    _print_info("Project files:\n" + "\n".join(f"  - {f}" for f in files))
+    files = [
+        str(path.relative_to(root))
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and not any(part.startswith(".") or part == "__pycache__" for part in path.parts)
+    ]
+    _print_info("Project files:\n" + "\n".join(f"  - {file_path}" for file_path in files))
 
 
 def main() -> int:

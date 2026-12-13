@@ -3,6 +3,7 @@
 import hmac
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -13,17 +14,20 @@ from typing import Any, Iterator, Optional
 import openai
 import requests
 from fastapi import Depends, FastAPI, Header, HTTPException
-from starlette.background import BackgroundTask
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.background import BackgroundTask
 
 from src.agents.utils import get_chat_model
 from src.config import get_settings
 from src.graph import create_swarm_app, stream_answer
 
 settings = get_settings()
-logging.basicConfig(level=settings.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logging.basicConfig(
+    level=settings.log_level.upper(),
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
 log = logging.getLogger("business_swarm")
 
 MODEL_ID = "business-swarm"
@@ -149,6 +153,24 @@ def _chunk(request_id: str, delta: dict, finish: Optional[str] = None) -> str:
     return f"data: {json.dumps(body, ensure_ascii=False)}\n\n"
 
 
+@app.get("/")
+def root():
+    """Service landing endpoint so base URL requests return 200 OK."""
+    return JSONResponse(
+        {
+            "service": "Business Swarm API",
+            "version": "2.1.0",
+            "status": "ok",
+            "endpoints": {
+                "health": "/health",
+                "ready": "/ready",
+                "models": "/v1/models",
+                "chat_completions": "/v1/chat/completions",
+            },
+        }
+    )
+
+
 @app.get("/health")
 def health():
     """Process health only; does not consume an LLM request."""
@@ -214,11 +236,19 @@ def chat_completions(request: ChatCompletionRequest):
         "object": "chat.completion",
         "created": int(time.time()),
         "model": MODEL_ID,
-        "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": answer}}],
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": answer},
+            }
+        ],
     }
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("server:app", host="127.0.0.1", port=8000)
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("server:app", host=host, port=port)
