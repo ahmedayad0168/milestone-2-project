@@ -24,7 +24,14 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=4096, ge=256, le=16384)
     llm_timeout: float = Field(default=120.0, gt=0, le=600)
 
-    # The API key is mandatory for all modes; do not silently disable authentication.
+    # Shared password for the built-in web UI and secret used to sign login cookies.
+    app_access_password: str = ""
+    session_secret: str = ""
+    session_cookie_secure: bool = True
+    session_max_age_seconds: int = Field(default=43200, ge=300, le=604800)
+
+    # Optional shared bearer key for the OpenAI-compatible /v1 API.
+    # The browser UI never receives this key.
     api_key: str = ""
     cors_origins: str = ""
     max_concurrent_runs: int = Field(default=2, ge=1, le=32)

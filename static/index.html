@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Business Swarm — AI Business Assistant</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--panel2:#16243a;--line:#26364e;--text:#edf3fb;--muted:#9aabc2;--accent:#67d5b5;--accent2:#6ca8ff;--danger:#ff8c8c;--user:#1d3850;--shadow:0 22px 65px rgba(0,0,0,.28)}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(48,105,123,.2),transparent 32%),radial-gradient(ellipse at 100% 90%,rgba(62,88,151,.18),transparent 34%),var(--bg);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+    button,textarea,input{font:inherit}button{cursor:pointer} .hidden{display:none!important}
+    .shell{min-height:100vh;display:flex;flex-direction:column;max-width:1500px;margin:auto;padding:0 28px}
+    header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(154,171,194,.14)}
+    .brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#74e0bf,#4387a7);color:#071b27;font-weight:900;font-size:20px;box-shadow:0 8px 24px rgba(79,192,169,.2)}
+    .brand-title{font-weight:750;letter-spacing:.01em}.brand-sub{font-size:12px;color:var(--muted);margin-top:1px}.head-actions{display:flex;align-items:center;gap:10px}.status{font-size:12px;color:#a9c8c4;display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(103,213,181,.22);border-radius:99px;background:rgba(103,213,181,.06)}.dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px var(--accent)}
+    .btn{border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.035);padding:9px 13px;border-radius:10px;transition:.15s}.btn:hover{border-color:#52718e;background:rgba(255,255,255,.07)}.btn.primary{background:var(--accent);color:#08251f;border-color:var(--accent);font-weight:750}.btn.primary:hover{filter:brightness(1.06)}.btn:disabled{opacity:.45;cursor:not-allowed}
+    main{flex:1;display:flex;flex-direction:column;width:min(100%,920px);margin:0 auto;padding:38px 0 24px}.welcome{text-align:center;padding:32px 12px 25px}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:750}.welcome h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.04em;margin:13px 0 12px}.welcome p{margin:0 auto;max-width:640px;color:var(--muted);font-size:15px}
+    .capabilities{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:22px 0 8px}.cap{border:1px solid var(--line);background:rgba(255,255,255,.025);padding:7px 11px;border-radius:99px;color:#bfccdc;font-size:12px}.cap span{color:var(--accent);margin-right:5px}
+    .suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0 26px}.suggestion{text-align:left;border:1px solid var(--line);background:linear-gradient(135deg,rgba(24,41,64,.92),rgba(17,28,46,.86));border-radius:13px;padding:14px 15px;color:var(--text);min-height:76px;transition:.15s}.suggestion:hover{transform:translateY(-2px);border-color:#55758e}.suggestion strong{display:block;font-size:13px;margin-bottom:4px}.suggestion small{color:var(--muted);font-size:12px}
+    #conversation{display:flex;flex-direction:column;gap:19px;padding:4px 0 24px}.message{display:flex;gap:11px;align-items:flex-start;max-width:100%}.message.user{flex-direction:row-reverse}.avatar{width:31px;height:31px;flex:0 0 31px;border-radius:10px;display:grid;place-items:center;background:#1d4b53;color:#a7f2d9;font-size:12px;font-weight:800}.user .avatar{background:#29466d;color:#d0e3ff}.bubble-wrap{max-width:min(82%,760px)}.message.user .bubble-wrap{text-align:right}.message-label{font-size:11px;color:var(--muted);margin:0 2px 5px}.bubble{display:inline-block;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);padding:13px 15px;border-radius:4px 15px 15px 15px;color:#e8eff8;box-shadow:0 5px 18px rgba(0,0,0,.09)}.user .bubble{background:var(--user);border-color:#315672;border-radius:15px 4px 15px 15px}.bubble a{color:#87d9c5}.typing{color:var(--muted);font-size:13px;padding:10px 2px}
+    .composer-wrap{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(180deg,transparent,var(--bg) 18%)}.composer{display:flex;align-items:flex-end;gap:10px;padding:11px 12px 11px 17px;border:1px solid #34465f;border-radius:17px;background:rgba(17,28,46,.97);box-shadow:var(--shadow)}textarea{flex:1;resize:none;max-height:170px;min-height:28px;border:0;outline:0;background:transparent;color:var(--text);line-height:1.5;padding:4px 0}textarea::placeholder{color:#8294ab}.send{width:42px;height:42px;border:0;border-radius:12px;background:var(--accent);color:#08251f;font-weight:900;font-size:18px}.send:hover{filter:brightness(1.08)}.composer-note{text-align:center;font-size:11px;color:#708198;padding:9px 0 0}
+    footer{border-top:1px solid rgba(154,171,194,.12);padding:14px 0 18px;color:#71829a;font-size:11px;text-align:center}
+    .login-screen{position:fixed;inset:0;z-index:5;background:rgba(5,11,20,.86);backdrop-filter:blur(12px);display:grid;place-items:center;padding:20px}.login-card{width:min(100%,420px);background:linear-gradient(145deg,#17263b,#101b2d);border:1px solid #34465f;border-radius:22px;padding:30px;box-shadow:var(--shadow)}.login-card .logo{margin:0 auto 15px}.login-card h2{text-align:center;margin:0 0 7px;font-size:23px}.login-card p{text-align:center;color:var(--muted);font-size:13px;margin:0 0 22px}.login-card label{display:block;font-size:12px;color:#b7c5d7;margin-bottom:7px}.login-card input{width:100%;background:#0b1525;border:1px solid #34465f;border-radius:10px;padding:12px;color:var(--text);outline:none}.login-card input:focus{border-color:var(--accent)}.login-card .btn{width:100%;margin-top:13px;padding:11px}.error{color:var(--danger);font-size:12px;margin-top:10px;min-height:18px}.footnote{font-size:11px!important;margin-top:18px!important;margin-bottom:0!important}
+    @media(max-width:640px){.shell{padding:0 15px}header{height:68px}.status{display:none}main{padding-top:23px}.welcome{padding:23px 5px 15px}.suggestions{grid-template-columns:1fr}.bubble-wrap{max-width:88%}.brand-sub{display:none}.head-actions .btn{padding:8px 10px;font-size:12px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="logo">B</div><div><div class="brand-title">Business Swarm</div><div class="brand-sub">Multi-agent business assistant</div></div></div>
+      <div class="head-actions"><div class="status"><span class="dot"></span> AI system online</div><button id="newChat" class="btn hidden">＋ New chat</button><button id="logout" class="btn hidden">Sign out</button></div>
+    </header>
+    <main>
+      <section id="welcome" class="welcome">
+        <div class="eyebrow">One workspace · Four specialist agents</div>
+        <h1>Make better business decisions.</h1>
+        <p>Ask questions about operations, inventory, finance, internal policies, or current market research. The swarm routes each task to the right specialist.</p>
+        <div class="capabilities"><div class="cap"><span>◆</span> Business</div><div class="cap"><span>◆</span> Finance & Math</div><div class="cap"><span>◆</span> Research</div><div class="cap"><span>◆</span> Data Analysis</div></div>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Calculate NPV and IRR for a $10,000 investment returning $2,500 at the end of each year for five years, using an 8% discount rate."><strong>Financial analysis</strong><small>Calculate NPV, IRR and payback.</small></button>
+          <button class="suggestion" data-prompt="Read the inventory SOP and evaluate reorder for SKU-104: stock 12, reorder level 20, sales 3 units per day. Explain assumptions and approval steps."><strong>Inventory decision</strong><small>Check stock coverage and reorder rules.</small></button>
+          <button class="suggestion" data-prompt="Read the returns and refunds policy and summarize the retail and wholesale return windows, evidence requirements and refund timelines."><strong>Business policies</strong><small>Find the correct rules in company knowledge.</small></button>
+          <button class="suggestion" data-prompt="Research current US e-commerce return-rate benchmarks. Cite sources and dates, distinguish benchmark data from estimates, and give a Do and Don't plan."><strong>Market research</strong><small>Search the web and build an action plan.</small></button>
+        </div>
+      </section>
+      <section id="conversation" aria-live="polite"></section>
+      <div id="typing" class="typing hidden">The swarm is thinking…</div>
+      <div id="composerWrap" class="composer-wrap hidden">
+        <div class="composer"><textarea id="messageInput" rows="1" maxlength="100000" placeholder="Ask Business Swarm anything…"></textarea><button id="sendButton" class="send" aria-label="Send message">↑</button></div>
+        <div class="composer-note">Enter to send · Shift + Enter for a new line · Verify important business decisions.</div>
+      </div>
+    </main>
+    <footer>Business Swarm · AI-assisted decision support · Human review required for financial and operational actions.</footer>
+  </div>
+
+  <div id="loginScreen" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <div class="logo">B</div>
+      <h2>Welcome to Business Swarm</h2>
+      <p>Enter your workspace password to continue.</p>
+      <label for="passwordInput">Workspace password</label>
+      <input id="passwordInput" type="password" autocomplete="current-password" required maxlength="256" placeholder="Enter access password">
+      <button class="btn primary" id="loginButton" type="submit">Sign in</button>
+      <div id="loginError" class="error" role="alert"></div>
+      <p class="footnote">Access is restricted to authorized users.</p>
+    </form>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let messages = [];
+    let busy = false;
+    let currentAssistantBubble = null;
+    let currentAgentLabel = null;
+    const agentNames = {business_agent:"Business Agent",math_agent:"Finance & Math Agent",search_agent:"Research Agent",analyst_agent:"Data Analyst"};
+
+    function showWorkspace(authenticated) {
+      el("loginScreen").classList.toggle("hidden", authenticated);
+      el("newChat").classList.toggle("hidden", !authenticated);
+      el("logout").classList.toggle("hidden", !authenticated);
+      el("composerWrap").classList.toggle("hidden", !authenticated);
+      if (authenticated) el("messageInput").focus();
+    }
+    function addMessage(role, text, agent) {
+      const row = document.createElement("div");
+      row.className = "message " + role;
+      const avatar = document.createElement("div"); avatar.className = "avatar"; avatar.textContent = role === "user" ? "You" : "BS";
+      const wrap = document.createElement("div"); wrap.className = "bubble-wrap";
+      const label = document.createElement("div"); label.className = "message-label"; label.textContent = role === "user" ? "You" : (agent || "Business Swarm");
+      const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.textContent = text || "";
+      wrap.append(label, bubble); row.append(avatar, wrap); el("conversation").append(row);
+      el("welcome").classList.add("hidden");
+      return {row, label, bubble};
+    }
+    function setBusy(value) {
+      busy = value; el("sendButton").disabled = value; el("messageInput").disabled = value;
+      el("typing").classList.toggle("hidden", !value);
+      if (!value) el("typing").classList.add("hidden");
+    }
+    function autoResize() { const input = el("messageInput"); input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 170) + "px"; }
+    async function checkSession() {
+      try { const res = await fetch("/api/session", {credentials:"same-origin"}); const data = await res.json(); showWorkspace(Boolean(data.authenticated)); }
+      catch (_) { showWorkspace(false); }
+    }
+    el("loginForm").addEventListener("submit", async (event) => {
+      event.preventDefault(); el("loginError").textContent = ""; el("loginButton").disabled = true;
+      try {
+        const res = await fetch("/api/login", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:el("passwordInput").value})});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Sign-in failed.");
+        el("passwordInput").value = ""; showWorkspace(true);
+      } catch (error) { el("loginError").textContent = error.message || "Unable to sign in."; }
+      finally { el("loginButton").disabled = false; }
+    });
+    el("logout").addEventListener("click", async () => {
+      await fetch("/api/logout", {method:"POST",credentials:"same-origin"});
+      messages = []; el("conversation").replaceChildren(); el("welcome").classList.remove("hidden"); showWorkspace(false);
+    });
+    el("newChat").addEventListener("click", () => { messages = []; el("conversation").replaceChildren(); el("welcome").classList.remove("hidden"); el("messageInput").focus(); });
+
+    async function sendMessage(text) {
+      const prompt = text.trim(); if (!prompt || busy) return;
+      messages.push({role:"user",content:prompt});
+      if (messages.length > 21) messages = messages.slice(-21);
+      addMessage("user",prompt);
+      el("messageInput").value = ""; autoResize(); setBusy(true);
+      const assistant = addMessage("assistant","Thinking…"); currentAssistantBubble = assistant.bubble; currentAgentLabel = assistant.label;
+      let accumulated = "";
+      try {
+        const response = await fetch("/api/chat", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages})});
+        if (response.status === 401) { showWorkspace(false); throw new Error("Your session expired. Please sign in again."); }
+        if (!response.ok) { let detail = "The request failed."; try { detail = (await response.json()).detail || detail; } catch (_) {} throw new Error(detail); }
+        const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+        while (true) {
+          const {value,done} = await reader.read(); if (done) break;
+          buffer += decoder.decode(value,{stream:true});
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+            const block = buffer.slice(0,boundary); buffer = buffer.slice(boundary+2);
+            for (const line of block.split("\n")) {
+              if (!line.startsWith("data: ")) continue;
+              const payload = line.slice(6); if (payload === "[DONE]") continue;
+              let event; try { event = JSON.parse(payload); } catch (_) { continue; }
+              if (event.type === "agent") { currentAgentLabel.textContent = agentNames[event.content] || "Specialist Agent"; }
+              if (event.type === "token") { accumulated += event.content || ""; currentAssistantBubble.textContent = accumulated; }
+              if (event.type === "error") { accumulated += "\n\n" + (event.content || "Request failed."); currentAssistantBubble.textContent = accumulated; }
+              el("conversation").scrollIntoView({block:"end",behavior:"smooth"});
+            }
+          }
+        }
+        if (!accumulated.trim()) accumulated = "No response was returned. Check the application logs and model-provider configuration.";
+        currentAssistantBubble.textContent = accumulated;
+        messages.push({role:"assistant",content:accumulated});
+      } catch (error) {
+        currentAssistantBubble.textContent = error.message || "An unexpected error occurred.";
+        accumulated = currentAssistantBubble.textContent;
+        messages.push({role:"assistant",content:accumulated});
+      } finally { setBusy(false); currentAssistantBubble = null; currentAgentLabel = null; el("messageInput").focus(); }
+    }
+    el("sendButton").addEventListener("click", () => sendMessage(el("messageInput").value));
+    el("messageInput").addEventListener("input", autoResize);
+    el("messageInput").addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(el("messageInput").value); } });
+    document.querySelectorAll(".suggestion").forEach(button => button.addEventListener("click", () => sendMessage(button.dataset.prompt || "")));
+    checkSession();
+  </script>
+</body>
+</html>

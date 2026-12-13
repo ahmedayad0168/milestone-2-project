@@ -85,3 +85,47 @@ def test_knowledge_search_excludes_archived_inventory_policy():
     assert search("inventory stock reorder formula weekly lead time")[0][0] == "inventory_and_purchasing_sop.md"
     assert all(filename != "inventory_and_reorder_sop.md" for filename, _ in search("inventory reorder formula"))
     assert search("zzzzqqq") == []
+
+
+def test_homepage_serves_builtin_chat_ui():
+    client = TestClient(server.app)
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Business Swarm" in response.text
+    assert "Open WebUI" not in response.text
+
+
+def test_ui_login_session_and_logout():
+    client = TestClient(server.app)
+    assert client.get("/api/session").json() == {"authenticated": False}
+
+    bad = client.post("/api/login", json={"password": "wrong-password"})
+    assert bad.status_code == 401
+
+    good = client.post("/api/login", json={"password": "test-workspace-password"})
+    assert good.status_code == 200
+    assert good.json() == {"authenticated": True}
+    assert client.get("/api/session").json() == {"authenticated": True}
+
+    logout = client.post("/api/logout")
+    assert logout.status_code == 200
+    assert client.get("/api/session").json() == {"authenticated": False}
+
+
+def test_ui_chat_requires_login(monkeypatch):
+    client = client_with(monkeypatch, AIMessage(content="A test answer"))
+    body = {"messages": [{"role": "user", "content": "hello"}]}
+    response = client.post("/api/chat", json=body)
+    assert response.status_code == 401
+
+
+def test_ui_chat_streams_after_login(monkeypatch):
+    client = client_with(monkeypatch, AIMessage(content="A test answer"))
+    login = client.post("/api/login", json={"password": "test-workspace-password"})
+    assert login.status_code == 200
+    body = {"messages": [{"role": "user", "content": "hello"}]}
+    response = client.post("/api/chat", json=body)
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "A test answer" in response.text
+    assert "[DONE]" in response.text

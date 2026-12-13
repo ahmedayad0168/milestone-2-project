@@ -1,13 +1,20 @@
 name: business-swarm
 
 services:
-  swarm-api:
+  business-swarm:
     build:
       context: .
       dockerfile: Dockerfile
-    image: business-swarm:2.2
+    image: business-swarm:3.0
+    ports:
+      - "${LOCAL_PORT:-8000}:8000"
     environment:
-      API_KEY: ${API_KEY:?Set API_KEY in .env}
+      PORT: "8000"
+      APP_ACCESS_PASSWORD: ${APP_ACCESS_PASSWORD:?Set APP_ACCESS_PASSWORD in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      SESSION_MAX_AGE_SECONDS: ${SESSION_MAX_AGE_SECONDS:-43200}
+      API_KEY: ${API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}
       OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
@@ -17,7 +24,6 @@ services:
       MAX_HISTORY_MESSAGES: ${MAX_HISTORY_MESSAGES:-10}
       MAX_INPUT_CHARS: ${MAX_INPUT_CHARS:-100000}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-    # No published port: Open WebUI reaches the API over the private Compose network.
     volumes:
       - ./data:/app/data:ro
     read_only: true
@@ -34,38 +40,4 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 30s
-
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:v0.14.0
-    ports:
-      - "${WEBUI_BIND:-127.0.0.1}:3000:8080"
-    environment:
-      OPENAI_API_BASE_URL: http://swarm-api:8000/v1
-      OPENAI_API_KEY: ${API_KEY:?Set API_KEY in .env}
-      ENABLE_OPENAI_API: "true"
-      ENABLE_OLLAMA_API: "false"
-      ENABLE_TITLE_GENERATION: "false"
-      ENABLE_TAGS_GENERATION: "false"
-      ENABLE_FOLLOW_UP_GENERATION: "false"
-      ENABLE_AUTOCOMPLETE_GENERATION: "false"
-      WEBUI_AUTH: "true"
-      ENABLE_SIGNUP: ${ENABLE_SIGNUP:-true}
-      ENABLE_LOGIN_FORM: "true"
-      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
-    volumes:
-      - open-webui-data:/app/backend/data
-    depends_on:
-      swarm-api:
-        condition: service_healthy
-    init: true
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4)"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 45s
-
-volumes:
-  open-webui-data:
+      start_period: 60s

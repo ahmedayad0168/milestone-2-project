@@ -90,7 +90,7 @@ def main() -> int:
 
     _print_info(
         "Business Swarm Multi-Agent Assistant (OpenRouter)\n"
-        "Type your business question, or /help for commands. (Tip: run `python server.py` for Open WebUI)"
+        "Type your business question, or /help for commands. (Tip: run `uvicorn server:app --host 127.0.0.1 --port 8000` for the web interface)"
     )
 
     while True:
