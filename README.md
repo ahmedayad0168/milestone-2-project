@@ -1,5 +1,7 @@
 # Business Swarm — single-container business assistant
 
+**Live Demo:** [https://milestone2project2-yv46smj2.back4.app/](https://www.google.com/search?q=https%3A%2F%2Fmilestone2project2-yv46smj2.back4.app%2F)
+
 A four-agent business assistant built with **LangGraph Swarm**, **FastAPI**, and **OpenRouter**. The browser interface is a lightweight custom chat UI served by the same FastAPI process. There is no Streamlit, Open WebUI, separate frontend service, Node build, or Docker Compose dependency for deployment.
 
 The intended Back4App deployment is a single GitHub repository, one root `Dockerfile`, one container, and one public port.
@@ -121,7 +123,7 @@ Do not commit secrets to GitHub. Do not put them in source code or in the browse
 
 ### 4. Deploy and verify
 
-Click Create/Deploy. After the deployment reports Ready/Available, check:
+Click Create/Deploy. After the deployment reports Ready/Available, check the live deployment (for example, [https://milestone2project2-yv46smj2.back4.app/](https://www.google.com/search?q=https%3A%2F%2Fmilestone2project2-yv46smj2.back4.app%2F)):
 
 - `https://YOUR-APP.back4.app/` — should display the Business Swarm login page.
 - `https://YOUR-APP.back4.app/health` — should return `{"status":"ok"}`.
