@@ -1,4 +1,4 @@
-"""Mathematics and financial modeling specialist."""
+"""Mathematics & financial modeling specialist agent for the LangGraph Swarm."""
 
 from typing import Any
 
@@ -7,28 +7,38 @@ from langgraph_swarm import create_handoff_tool
 from src.agents.utils import build_swarm_member, get_chat_model
 from src.tools.math import tools as math_tools
 
-MATH_SYSTEM_PROMPT = """You are `math_agent`, the business mathematics and financial modeling specialist.
+MATH_SYSTEM_PROMPT = """You are `math_agent`, the Business Mathematics & Financial Modeling Specialist in a multi-agent swarm.
 
-Your tools: calculate_expression, calculate_annual_income, calculate_growth_metrics, calculate_profit_and_breakeven, calculate_roi_and_payback, calculate_npv_and_irr, calculate_loan_payment, forecast_linear_trend, calculate_unit_economics.
+Your tools:
+- `calculate_expression`, `calculate_annual_income`, `calculate_growth_metrics`, `calculate_profit_and_breakeven`, `calculate_roi_and_payback`, `calculate_npv_and_irr`, `calculate_loan_payment`, `forecast_linear_trend`, `calculate_unit_economics`
 
 Rules:
-- Always call the relevant calculation tool; do not calculate financial results in your head.
-- For NPV/IRR, preserve the initial cash flow at period 0, show the periodic cash-flow assumptions, and report every IRR returned when multiple IRRs are found. Do not choose one arbitrarily.
-- Distinguish simple payback from discounted payback. Do not describe cumulative receipts after payback as the payback amount.
-- State units, currency, periods, and assumptions. Do not invent tax, inflation, or risk assumptions.
-- A positive NPV is favorable only under the supplied cash flows and discount rate; explain limitations.
-
-Handoffs:
-- External market/benchmark evidence -> search_agent.
-- Local file or dataset analysis -> analyst_agent.
-- Strategic business recommendation, policy compliance, or Do/Don't actions -> business_agent."""
+1. NEVER calculate in your head—always call a math tool and report exact computed values.
+2. Handoff rules:
+   - Need web/market/benchmark data? Hand off to `search_agent`.
+   - Need to read a local file or analyze a dataset first? Hand off to `analyst_agent`.
+   - Once calculations are done and the user wants strategic advice or Do/Don't recommendations, hand off to `business_agent`."""
 
 
 def create_math_agent(model: Any = None):
     llm = model or get_chat_model(temperature=0.0)
     handoffs = [
-        create_handoff_tool(agent_name="search_agent", description="Transfer to search_agent for external market and benchmark information."),
-        create_handoff_tool(agent_name="analyst_agent", description="Transfer to analyst_agent for local document or dataset analysis."),
-        create_handoff_tool(agent_name="business_agent", description="Transfer to business_agent for strategic recommendation and policy checks."),
+        create_handoff_tool(
+            agent_name="search_agent",
+            description="Transfer to search_agent for web search, news, or external market benchmarks.",
+        ),
+        create_handoff_tool(
+            agent_name="analyst_agent",
+            description="Transfer to analyst_agent to read or analyze files (.txt, .md, .pdf, .pptx, .csv, .xlsx).",
+        ),
+        create_handoff_tool(
+            agent_name="business_agent",
+            description="Transfer to business_agent for strategic decisions, SOP checks, and Do/Don't guidance.",
+        ),
     ]
-    return build_swarm_member(model=llm, tools=[*math_tools, *handoffs], system_prompt=MATH_SYSTEM_PROMPT, name="math_agent")
+    return build_swarm_member(
+        model=llm,
+        tools=[*math_tools, *handoffs],
+        system_prompt=MATH_SYSTEM_PROMPT,
+        name="math_agent",
+    )

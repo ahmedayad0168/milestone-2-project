@@ -43,8 +43,6 @@ def list_files(directory: str = "knowledge") -> str:
 @tool
 def read_document_file(file_path: str, max_chars: int = 12000) -> str:
     """Read and extract content from .txt, .md, .pdf, .pptx, .docx, .csv, .xlsx, or .json files."""
-    if isinstance(max_chars, bool) or max_chars < 1 or max_chars > 50_000:
-        return "Error: max_chars must be between 1 and 50000."
     try:
         path = resolve_workspace_path(file_path)
     except PermissionError as exc:
@@ -67,8 +65,6 @@ def read_document_file(file_path: str, max_chars: int = 12000) -> str:
 
         if ext == ".pdf":
             reader = PdfReader(str(path))
-            if reader.is_encrypted:
-                return "Error: encrypted PDF files are not supported."
             pages = []
             for idx, page in enumerate(reader.pages, start=1):
                 page_text = (page.extract_text() or "").strip()
@@ -127,7 +123,7 @@ def read_document_file(file_path: str, max_chars: int = 12000) -> str:
             ]
             return _truncate("\n\n".join(s for s in summary if s), max_chars)
 
-        return f"Unsupported file format '{ext}'. Supported: .txt, .md, .pdf, .pptx, .docx, .csv, .xlsx, .xls, .json"
+        return f"Unsupported file format '{ext}'. Supported: .txt, .md, .pdf, .pptx, .docx, .csv, .xlsx, .json"
     except Exception as exc:
         return f"Error reading '{file_path}': {exc}"
 
@@ -183,12 +179,8 @@ def analyze_numeric_series(values: List[float], labels: Optional[List[str]] = No
     """Compute descriptive statistics, period-over-period growth, trend direction, and anomalies for a number list."""
     if not values:
         return "Error: values list is empty."
-    if labels is not None and len(labels) != len(values):
-        return "Error: labels must have the same length as values."
 
     arr = np.array(values, dtype=float)
-    if not np.isfinite(arr).all():
-        return "Error: values must all be finite numbers."
     q1, median, q3 = np.percentile(arr, [25, 50, 75])
     iqr = q3 - q1
     lower_bound = q1 - 1.5 * iqr

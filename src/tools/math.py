@@ -20,8 +20,6 @@ def calculate_expression(expression: str) -> str:
     - 'sqrt(144) + 5**3'
     """
     try:
-        if not isinstance(expression, str) or not expression.strip():
-            return "Error: expression is required."
         expr_str = expression.strip()
         if "=" in expr_str:
             parts = expr_str.split("=")
@@ -51,15 +49,6 @@ def calculate_annual_income(
     annual_growth_rate_percent: float = 0.0,
 ) -> str:
     """Calculate annual revenue, expenses, pre-tax profit, net income, and next-year projection."""
-    inputs = [monthly_revenue, monthly_expenses, tax_rate_percent, annual_growth_rate_percent]
-    if any(not math.isfinite(value) for value in inputs):
-        return "Error: all financial inputs must be finite numbers."
-    if monthly_revenue < 0 or monthly_expenses < 0:
-        return "Error: monthly revenue and expenses must be non-negative."
-    if not 0 <= tax_rate_percent <= 100:
-        return "Error: tax_rate_percent must be between 0 and 100."
-    if annual_growth_rate_percent <= -100:
-        return "Error: annual_growth_rate_percent must be greater than -100."
     annual_revenue = monthly_revenue * 12
     annual_expenses = monthly_expenses * 12
     pre_tax_profit = annual_revenue - annual_expenses
@@ -91,14 +80,10 @@ def calculate_growth_metrics(
     project_future_periods: int = 0,
 ) -> str:
     """Calculate absolute change, total percentage growth, CAGR, and optional future projections."""
-    if not math.isfinite(initial_value) or not math.isfinite(final_value):
-        return "Error: initial_value and final_value must be finite."
     if initial_value == 0:
         return "Error: initial_value cannot be zero when calculating percentage growth."
-    if isinstance(periods, bool) or periods <= 0:
+    if periods <= 0:
         return "Error: periods must be a positive integer."
-    if isinstance(project_future_periods, bool) or project_future_periods < 0:
-        return "Error: project_future_periods must be a non-negative integer."
 
     diff = final_value - initial_value
     pct_change = (diff / abs(initial_value)) * 100.0
@@ -115,20 +100,11 @@ def calculate_growth_metrics(
         lines.append(f"- Compound Growth Rate per Period (CAGR): {cagr:+.2f}%")
 
     if project_future_periods > 0:
-        if cagr is not None:
-            rate = cagr / 100.0
-            projected = final_value * ((1.0 + rate) ** project_future_periods)
-            lines.append(
-                f"- Projected Value after {project_future_periods} more period(s) at {rate*100:.2f}%/period: {projected:,.2f}"
-            )
-        elif periods == 1 and 1.0 + pct_change / 100.0 >= 0:
-            rate = pct_change / 100.0
-            projected = final_value * ((1.0 + rate) ** project_future_periods)
-            lines.append(
-                f"- Projected Value after {project_future_periods} more period(s) at {rate*100:.2f}%/period: {projected:,.2f}"
-            )
-        else:
-            lines.append("- Future projection omitted: a defensible per-period growth rate cannot be derived from these inputs.")
+        rate = (cagr / 100.0) if cagr is not None else (pct_change / 100.0)
+        projected = final_value * ((1.0 + rate) ** project_future_periods)
+        lines.append(
+            f"- Projected Value after {project_future_periods} more period(s) at {rate*100:.2f}%/period: {projected:,.2f}"
+        )
 
     return "\n".join(lines)
 
@@ -141,10 +117,6 @@ def calculate_profit_and_breakeven(
     units_sold: int = 0,
 ) -> str:
     """Calculate contribution margin, gross margin %, markup %, break-even units/revenue, and profit."""
-    if any(not math.isfinite(value) for value in [selling_price, variable_cost_per_unit, fixed_costs]):
-        return "Error: price and cost inputs must be finite."
-    if selling_price <= 0 or variable_cost_per_unit < 0 or fixed_costs < 0 or units_sold < 0:
-        return "Error: selling_price must be positive; costs and units_sold must be non-negative."
     contribution_margin = selling_price - variable_cost_per_unit
     margin_pct = (contribution_margin / selling_price * 100.0) if selling_price else 0.0
     markup_pct = (
@@ -187,8 +159,6 @@ def calculate_roi_and_payback(
     annual_cash_flow: float = 0.0,
 ) -> str:
     """Calculate Return on Investment (ROI %), net gain, and payback period."""
-    if any(not math.isfinite(value) for value in [investment_cost, total_return, annual_cash_flow]):
-        return "Error: ROI inputs must be finite numbers."
     if investment_cost <= 0:
         return "Error: investment_cost must be positive."
 
@@ -211,72 +181,36 @@ def calculate_roi_and_payback(
 
 @tool
 def calculate_npv_and_irr(discount_rate_percent: float, cash_flows: List[float]) -> str:
-    """Calculate NPV, all numerically detected IRRs, and simple payback.
+    """Calculate Net Present Value (NPV) and Internal Rate of Return (IRR) from cash flows.
 
-    cash_flows[0] is the time-zero cash flow, usually the negative initial investment;
-    later entries are equally spaced periodic cash flows (typically annual).
+    cash_flows[0] is typically the initial negative investment (e.g., [-50000, 15000, 20000, 25000]).
     """
     if not cash_flows or len(cash_flows) < 2:
-        return "Error: Provide at least 2 cash flows (initial investment plus one period)."
-    if len(cash_flows) > 100:
-        return "Error: at most 100 periodic cash flows are supported."
-    if not math.isfinite(discount_rate_percent) or discount_rate_percent <= -100:
-        return "Error: discount_rate_percent must be finite and greater than -100%."
-    if any(not math.isfinite(float(cf)) for cf in cash_flows):
-        return "Error: all cash flows must be finite numbers."
+        return "Error: Provide at least 2 cash flows (initial investment + at least 1 period)."
 
-    rate = discount_rate_percent / 100.0
-    npv = sum(float(cf) / ((1.0 + rate) ** period) for period, cf in enumerate(cash_flows))
+    r = discount_rate_percent / 100.0
+    npv = sum(cf / ((1.0 + r) ** t) for t, cf in enumerate(cash_flows))
 
-    irr_values: list[float] = []
+    # Solve IRR via polynomial roots of cash flows
+    irr_text = "Not defined (cash flows do not change sign)"
     if any(cf < 0 for cf in cash_flows) and any(cf > 0 for cf in cash_flows):
-        # Let x = 1/(1+r); solve sum(CF_t * x**t) = 0.
-        roots = np.roots([float(cf) for cf in cash_flows[::-1]])
-        for root in roots:
-            if abs(float(root.imag)) <= 1e-7 and float(root.real) > 0:
-                x = float(root.real)
-                irr = (1.0 / x - 1.0) * 100.0
-                if math.isfinite(irr) and irr > -100:
-                    residual = sum(float(cf) / ((1.0 + irr / 100.0) ** t) for t, cf in enumerate(cash_flows))
-                    scale = max(1.0, sum(abs(float(cf)) for cf in cash_flows))
-                    if abs(residual) <= 1e-5 * scale and not any(abs(irr - prior) < 1e-5 for prior in irr_values):
-                        irr_values.append(irr)
-    irr_values.sort()
-    if not irr_values:
-        irr_text = "Not found (no sign change or no reliable real solution)"
-    elif len(irr_values) == 1:
-        irr_text = f"{irr_values[0]:.2f}%"
-    else:
-        irr_text = "Multiple possible IRRs: " + ", ".join(f"{value:.2f}%" for value in irr_values)
+        coeffs = cash_flows[::-1]
+        roots = np.roots(coeffs)
+        real_roots = [rt.real for rt in roots if abs(rt.imag) < 1e-7 and rt.real > 0]
+        if real_roots:
+            # Pick root closest to 1.0 (reasonable rate)
+            best_root = min(real_roots, key=lambda x: abs(x - 1.0))
+            irr = (1.0 / best_root - 1.0) * 100.0
+            irr_text = f"{irr:.2f}%"
 
-    cumulative = float(cash_flows[0])
-    payback_text = "Not reached within the supplied periods"
-    if cumulative >= 0:
-        payback_text = "0 periods (initial cash flow is non-negative)"
-    else:
-        for period, flow in enumerate(cash_flows[1:], start=1):
-            previous = cumulative
-            cumulative += float(flow)
-            if cumulative >= 0 and flow > 0:
-                fraction = (-previous) / float(flow)
-                payback_text = f"{(period - 1) + fraction:.2f} periods"
-                break
-
-    if npv > 1e-9:
-        decision_hint = "Positive NPV: exceeds the required return under the supplied assumptions"
-    elif npv < -1e-9:
-        decision_hint = "Negative NPV: below the required return under the supplied assumptions"
-    else:
-        decision_hint = "Approximately zero NPV: at the required return under the supplied assumptions"
-
+    decision_hint = "Positive NPV (value-creating at this discount rate)" if npv > 0 else "Negative NPV (below target return)"
     return (
-        f"Capital Budgeting Analysis (discount rate: {discount_rate_percent:.2f}%):\n"
-        f"- Cash flows by period: {cash_flows}\n"
-        f"- NPV: {npv:,.2f} ({decision_hint})\n"
-        f"- IRR: {irr_text}\n"
-        f"- Simple payback: {payback_text}\n"
-        "Assumption: cash flows occur at the end of equally spaced periods; period 0 is today."
+        f"Capital Budgeting Analysis (Discount Rate: {discount_rate_percent:.2f}%):\n"
+        f"- Cash Flows: {cash_flows}\n"
+        f"- Net Present Value (NPV): {npv:,.2f} -> {decision_hint}\n"
+        f"- Internal Rate of Return (IRR): {irr_text}"
     )
+
 
 @tool
 def calculate_loan_payment(
@@ -286,12 +220,8 @@ def calculate_loan_payment(
     payments_per_year: int = 12,
 ) -> str:
     """Calculate periodic loan payment, total repayment, and total interest."""
-    if any(not math.isfinite(value) for value in [principal, annual_interest_rate_percent]):
-        return "Error: loan inputs must be finite numbers."
-    if principal <= 0 or annual_interest_rate_percent < 0 or years <= 0 or payments_per_year <= 0:
-        return "Error: principal, years, and payments_per_year must be positive; interest rate must be non-negative."
-    if payments_per_year > 365 or years > 100:
-        return "Error: payments_per_year must be <=365 and years must be <=100."
+    if principal <= 0 or years <= 0 or payments_per_year <= 0:
+        return "Error: principal, years, and payments_per_year must be positive."
 
     n = years * payments_per_year
     r = (annual_interest_rate_percent / 100.0) / payments_per_year
@@ -316,10 +246,6 @@ def forecast_linear_trend(historical_values: List[float], periods_ahead: int = 3
     """Predict future values using linear regression over a sequence of historical numbers."""
     if len(historical_values) < 2:
         return "Error: Need at least 2 historical data points to fit a trend."
-    if len(historical_values) > 1000 or isinstance(periods_ahead, bool) or not 0 <= periods_ahead <= 36:
-        return "Error: provide at most 1000 historical values and periods_ahead between 0 and 36."
-    if not np.isfinite(np.asarray(historical_values, dtype=float)).all():
-        return "Error: historical values must all be finite."
 
     x = np.arange(len(historical_values), dtype=float)
     y = np.array(historical_values, dtype=float)
@@ -349,34 +275,29 @@ def calculate_unit_economics(
     monthly_churn_percent: float,
 ) -> str:
     """Calculate SaaS/subscription unit economics: CAC, LTV, LTV:CAC ratio, and CAC payback months."""
-    inputs = [marketing_spend, arpu_monthly, gross_margin_percent, monthly_churn_percent]
-    if any(not math.isfinite(value) for value in inputs):
-        return "Error: unit-economics inputs must be finite."
-    if marketing_spend < 0 or new_customers <= 0 or arpu_monthly <= 0:
-        return "Error: marketing_spend must be non-negative; new_customers and arpu_monthly must be positive."
-    if not 0 <= gross_margin_percent <= 100 or not 0 < monthly_churn_percent <= 100:
-        return "Error: gross_margin_percent must be 0–100 and monthly_churn_percent must be above 0 and at most 100."
+    if new_customers <= 0 or monthly_churn_percent <= 0 or arpu_monthly <= 0:
+        return "Error: new_customers, arpu_monthly, and monthly_churn_percent must be positive."
 
     cac = marketing_spend / new_customers
     monthly_gp = arpu_monthly * (gross_margin_percent / 100.0)
     ltv = monthly_gp / (monthly_churn_percent / 100.0)
-    ltv_cac = ltv / cac if cac > 0 else None
-    payback_months = cac / monthly_gp if monthly_gp > 0 else None
+    ltv_cac = ltv / cac if cac > 0 else float("inf")
+    payback_months = cac / monthly_gp if monthly_gp > 0 else float("inf")
 
     health = (
-        "Not applicable (zero acquisition spend)" if ltv_cac is None else
-        ("Strong (>= 3:1)" if ltv_cac >= 3.0 else ("Needs improvement (1:1 to 3:1)" if ltv_cac >= 1.0 else "Unsustainable (< 1:1)"))
+        "Strong (>= 3:1)"
+        if ltv_cac >= 3.0
+        else ("Needs improvement (1:1 to 3:1)" if ltv_cac >= 1.0 else "Unsustainable (< 1:1)")
     )
 
-    lines = [
-        "Unit Economics Summary:",
-        f"- Customer Acquisition Cost (CAC): {cac:,.2f}",
-        f"- Monthly Gross Profit / Customer: {monthly_gp:,.2f}",
-        f"- Customer Lifetime Value (LTV): {ltv:,.2f}",
-        f"- LTV:CAC Ratio: {ltv_cac:.2f}x ({health})" if ltv_cac is not None else f"- LTV:CAC Ratio: N/A ({health})",
-        f"- CAC Payback Period: {payback_months:.1f} months" if payback_months is not None else "- CAC Payback Period: N/A (monthly gross profit is zero)",
-    ]
-    return "\n".join(lines)
+    return (
+        f"Unit Economics Summary:\n"
+        f"- Customer Acquisition Cost (CAC): {cac:,.2f}\n"
+        f"- Monthly Gross Profit / Customer: {monthly_gp:,.2f}\n"
+        f"- Customer Lifetime Value (LTV): {ltv:,.2f}\n"
+        f"- LTV:CAC Ratio: {ltv_cac:.2f}x ({health})\n"
+        f"- CAC Payback Period: {payback_months:.1f} months"
+    )
 
 
 tools = [

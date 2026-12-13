@@ -22,5 +22,3 @@ numpy==2.5.5
 sympy==1.14.0
 rich==15.0.0
 langchain-openai==1.8.9
-
-xlrd>=2.0.1,<3
