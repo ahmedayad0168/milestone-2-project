@@ -1,6 +1,6 @@
 # Business Swarm — single-container business assistant
 
-**Live Demo:** [https://milestone2project2-yv46smj2.back4.app/](https://www.google.com/search?q=https%3A%2F%2Fmilestone2project2-yv46smj2.back4.app%2F)
+**Live Demo:** [https://milestone2project2-yv46smj2.back4.app/](https://milestone2project2-yv46smj2.back4.app/)
 
 A four-agent business assistant built with **LangGraph Swarm**, **FastAPI**, and **OpenRouter**. The browser interface is a lightweight custom chat UI served by the same FastAPI process. There is no Streamlit, Open WebUI, separate frontend service, Node build, or Docker Compose dependency for deployment.
 
