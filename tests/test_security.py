@@ -16,14 +16,17 @@ def test_math_still_works():
     assert "1000" in calculate_expression.invoke({"expression": "2*x + 500 = 2500"})
 
 
-@pytest.mark.parametrize("bad", ["/etc/passwd", ".env", "knowledge/../server.py", "../x.txt"])
+@pytest.mark.parametrize("bad", ["/etc/passwd", ".env", "knowledge/../server.py", "../x.txt", ""])
 def test_files_outside_workspace_are_blocked(bad):
     with pytest.raises(PermissionError):
         resolve_workspace_path(bad)
     assert "Access denied" in read_document_file.invoke({"file_path": bad})
 
 
-@pytest.mark.parametrize("bad", ["http://127.0.0.1:11434", "http://169.254.169.254/", "file:///etc/passwd"])
+@pytest.mark.parametrize("bad", [
+    "http://127.0.0.1:11434", "http://169.254.169.254/", "file:///etc/passwd",
+    "http://localhost/", "http://user:pass@example.com/",
+])
 def test_internal_urls_are_blocked(bad):
     with pytest.raises(ValueError):
         validate_public_url(bad)

@@ -1,5 +1,7 @@
 # Shipping and Delivery
 
+**Consolidated active policy.** This document is the single runtime source for shipping rules and supersedes the archived `shipping_policy.md` version 1.1.
+
 **Document:** shipping_and_delivery.md · **Version:** 3.4 · **Owner:** Logistics
 
 ## Cut-off and preparation
@@ -40,7 +42,7 @@ customer can choose to wait, to collect from the counter, or to cancel and get a
 
 ## Address changes
 
-An address can be changed **before the order is marked shipped**. After that, support contacts the
+An address can be changed **before the order is handed to the carrier / marked shipped**. After that, support contacts the
 courier; sometimes it works, sometimes the parcel comes back and is re-sent at the customer's cost.
 The assistant cannot change an address: it must hand this to support.
 

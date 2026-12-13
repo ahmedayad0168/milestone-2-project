@@ -1,4 +1,4 @@
-"""Search tools for web, news, academic papers, Wikipedia, and webpage reading."""
+"""External search and webpage reading tools with bounded network access."""
 
 from typing import Optional
 from urllib.parse import urljoin
@@ -13,138 +13,169 @@ from langchain_core.tools import tool
 from src.config import get_settings
 from src.security import validate_public_url
 
-TAVILY_API_KEY = get_settings().tavily_api_key
+settings = get_settings()
 MAX_PAGE_BYTES = 2 * 1024 * 1024
+MAX_SEARCH_RESULTS = 8
+
+
+def _bounded_count(value: int, default: int = 5) -> int:
+    try:
+        return max(1, min(int(value), MAX_SEARCH_RESULTS))
+    except (TypeError, ValueError):
+        return default
 
 
 def _ddgs_text_search(query: str, max_results: int = 5) -> str:
-    """Internal helper for DuckDuckGo web search via the ddgs package."""
+    """Search DuckDuckGo, returning only fields actually supplied by the service."""
     try:
         from ddgs import DDGS
     except ImportError:
-        try:
-            from duckduckgo_search import DDGS
-        except ImportError:
-            return (
-                "Error: Neither 'ddgs' nor 'duckduckgo-search' is installed. "
-                "Install with: pip install ddgs"
-            )
+        return "Web search is unavailable: install the 'ddgs' package."
 
     try:
-        results = list(DDGS().text(query, max_results=max_results))
+        results = list(DDGS().text(query[:500], max_results=_bounded_count(max_results)))
         if not results:
             return f"No web search results found for: {query}"
         formatted = []
-        for idx, item in enumerate(results, start=1):
-            title = item.get("title", "No Title")
-            href = item.get("href", item.get("link", ""))
-            body = item.get("body", item.get("snippet", ""))
-            formatted.append(f"{idx}. **{title}**\n   URL: {href}\n   Snippet: {body}")
+        for index, item in enumerate(results, start=1):
+            title = item.get("title") or "Untitled source"
+            href = item.get("href") or item.get("link") or ""
+            body = item.get("body") or item.get("snippet") or "No snippet supplied"
+            date = item.get("date") or item.get("published")
+            date_text = f"\n   Published: {date}" if date else ""
+            formatted.append(f"{index}. {title}\n   URL: {href}{date_text}\n   Snippet: {body}")
         return "\n\n".join(formatted)
     except Exception as exc:
-        return f"Web search error: {exc}"
+        return f"Web search failed ({type(exc).__name__}). Try again or configure TAVILY_API_KEY."
 
 
-# 1. Web Search Tool (uses Tavily if API key is set, otherwise DuckDuckGo via ddgs)
-if TAVILY_API_KEY:
+if settings.tavily_api_key:
     from langchain_tavily import TavilySearch
 
     web_search_tool = TavilySearch(
         max_results=5,
         name="web_search",
-        tavily_api_key=TAVILY_API_KEY,
+        tavily_api_key=settings.tavily_api_key,
     )
 else:
 
     @tool("web_search")
     def web_search_tool(query: str, max_results: int = 5) -> str:
-        """Search the web for current information, market data, competitors, and resources with URLs."""
+        """Search the public web for current information, market data, competitors, and sources."""
+        if not query.strip():
+            return "Error: search query is required."
         return _ddgs_text_search(query=query, max_results=max_results)
 
 
-# 2. News Search Tool (for recent business, industry, and economic news)
 @tool
 def news_search(query: str, max_results: int = 5) -> str:
-    """Search recent news articles for market trends, company updates, and economic events."""
+    """Search news results and report publication dates exactly as returned by the provider."""
+    if not query.strip():
+        return "Error: news query is required."
     try:
         from ddgs import DDGS
     except ImportError:
-        try:
-            from duckduckgo_search import DDGS
-        except ImportError:
-            return "Error: 'ddgs' package is not installed. Install with: pip install ddgs"
-
+        return "News search is unavailable: install the 'ddgs' package."
     try:
-        results = list(DDGS().news(query, max_results=max_results))
+        results = list(DDGS().news(query[:500], max_results=_bounded_count(max_results)))
         if not results:
             return f"No news results found for: {query}"
         formatted = []
-        for idx, item in enumerate(results, start=1):
-            title = item.get("title", "No Title")
-            url = item.get("url", "")
-            date = item.get("date", "Unknown date")
-            source = item.get("source", "Unknown source")
-            body = item.get("body", "")
+        for index, item in enumerate(results, start=1):
+            title = item.get("title") or "Untitled article"
+            url = item.get("url") or item.get("href") or ""
+            publication_date = item.get("date") or item.get("published") or "Not supplied"
+            publisher = item.get("source") or "Publisher not supplied"
+            summary = item.get("body") or "No summary supplied"
             formatted.append(
-                f"{idx}. **{title}** ({source}, {date})\n   URL: {url}\n   Summary: {body}"
+                f"{index}. {title} ({publisher})\n   Publication date: {publication_date}\n   URL: {url}\n   Summary: {summary}"
             )
         return "\n\n".join(formatted)
     except Exception as exc:
-        return f"News search error: {exc}"
+        return f"News search failed ({type(exc).__name__}). Try again."
 
 
-# 3. Academic ArXiv Search Tool
 @tool
 def arxiv_academic_search(query: str) -> str:
-    """Search academic papers on ArXiv (AI, economics, quantitative finance, math, computer science)."""
+    """Search academic papers on arXiv and include publication dates and canonical links."""
+    if not query.strip():
+        return "Error: academic search query is required."
     try:
-        search = arxiv.Search(query=query[:300], max_results=4)
+        search_request = arxiv.Search(query=query[:300], max_results=4, sort_by=arxiv.SortCriterion.Relevance)
         papers = [
-            f"**{r.title}** ({r.published.date()})\n{r.entry_id}\n{r.summary[:500]}"
-            for r in arxiv.Client().results(search)
+            f"Title: {result.title}\nPublished: {result.published.date()}\nURL: {result.entry_id}\nAbstract: {result.summary[:700]}"
+            for result in arxiv.Client().results(search_request)
         ]
-        return "\n\n".join(papers) or f"No papers found for: {query}"
+        return "\n\n".join(papers) if papers else f"No papers found for: {query}"
     except Exception as exc:
-        return f"ArXiv search error: {exc}"
+        return f"Academic search failed ({type(exc).__name__})."
 
 
-# 4. Wikipedia Search Tool
 wiki_wrapper = WikipediaAPIWrapper(top_k_results=3, doc_content_chars_max=2500)
 wiki_tool = WikipediaQueryRun(
     api_wrapper=wiki_wrapper,
     name="wikipedia_search",
-    description="Search Wikipedia for detailed summaries, history, business concepts, definitions, and biographies.",
+    description="Search Wikipedia for general background, concepts, and history. Do not use it as the sole source for current benchmarks or policy.",
 )
 
 
-# 5. Webpage Reader Tool (fetches full text from a URL found in search)
 @tool
 def fetch_webpage(url: str, max_chars: Optional[int] = 6000) -> str:
-    """Fetch and extract readable text content from a webpage URL for deeper research and verification."""
+    """Fetch readable text from a public HTTP(S) webpage after validating each redirect."""
+    if max_chars is None:
+        max_chars = 6000
+    if isinstance(max_chars, bool) or not 1 <= max_chars <= 20_000:
+        return "Error: max_chars must be between 1 and 20000."
+
+    current_url = url
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; BusinessSwarm/2.0; +https://example.invalid)"}
     try:
-        headers = {"User-Agent": "Mozilla/5.0 (compatible; BusinessSwarm/1.0)"}
-        for _ in range(4):  # follow redirects by hand so every hop is checked
-            validate_public_url(url)
-            response = requests.get(url, headers=headers, timeout=12, stream=True, allow_redirects=False)
-            if not response.is_redirect:
-                break
-            url = urljoin(url, response.headers["location"])
+        for _ in range(4):
+            validate_public_url(current_url)
+            response = requests.get(
+                current_url,
+                headers=headers,
+                timeout=(5, 15),
+                stream=True,
+                allow_redirects=False,
+            )
+            if response.is_redirect or response.is_permanent_redirect:
+                location = response.headers.get("Location")
+                response.close()
+                if not location:
+                    return "Redirect response did not include a Location header."
+                current_url = urljoin(current_url, location)
+                continue
+            break
         else:
-            return "Too many redirects."
-        response.raise_for_status()
-        body = response.raw.read(MAX_PAGE_BYTES, decode_content=True)
-        soup = BeautifulSoup(body, "html.parser")
-        for tag in soup(["script", "style", "noscript", "header", "footer", "nav"]):
-            tag.decompose()
-        title = soup.title.string.strip() if soup.title and soup.title.string else url
-        lines = [line.strip() for line in soup.get_text(separator="\n").splitlines()]
-        clean_text = "\n".join(line for line in lines if line)
-        limit = max_chars or 6000
-        if len(clean_text) > limit:
-            clean_text = clean_text[:limit] + "\n...[truncated]"
-        return f"Title: {title}\nURL: {url}\n\n{clean_text}"
+            return "Too many redirects (maximum 4)."
+
+        with response:
+            response.raise_for_status()
+            content_type = response.headers.get("Content-Type", "").lower()
+            if content_type and not any(kind in content_type for kind in ["text/", "application/xhtml+xml", "application/xml"]):
+                return f"Unsupported webpage content type: {content_type}."
+            body = response.raw.read(MAX_PAGE_BYTES + 1, decode_content=True)
+            if len(body) > MAX_PAGE_BYTES:
+                body = body[:MAX_PAGE_BYTES]
+            soup = BeautifulSoup(body, "html.parser")
+            for tag in soup(["script", "style", "noscript", "header", "footer", "nav", "form"]):
+                tag.decompose()
+            title = soup.title.get_text(" ", strip=True) if soup.title else current_url
+            clean_text = "\n".join(
+                line.strip() for line in soup.get_text(separator="\n").splitlines() if line.strip()
+            )
+            if not clean_text:
+                return f"No readable page text found. Title: {title}\nURL: {current_url}"
+            if len(clean_text) > max_chars:
+                clean_text = clean_text[:max_chars] + "\n...[truncated]"
+            return f"Title: {title}\nURL: {current_url}\n\n{clean_text}"
+    except requests.RequestException as exc:
+        return f"Failed to fetch webpage ({type(exc).__name__})."
+    except ValueError as exc:
+        return f"Blocked webpage URL: {exc}"
     except Exception as exc:
-        return f"Failed to fetch webpage '{url}': {exc}"
+        return f"Webpage extraction failed ({type(exc).__name__})."
 
 
 tools = [web_search_tool, news_search, arxiv_academic_search, wiki_tool, fetch_webpage]

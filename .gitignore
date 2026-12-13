@@ -1,5 +1,9 @@
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .env
+# Never commit private or real business data.
+data/*
+!data/README.md

@@ -38,10 +38,12 @@ why every order must be written down in one place instead of staying in a chat t
 
 ## What this assistant can and cannot do
 
-It can read the sales, stock, orders and customer data, search these policy documents, do the maths,
-read files you upload and write reports. It **cannot** take money, place a supplier order, change stock
-levels, issue a refund or message a customer. Anything that changes money or stock needs a person:
-the assistant prepares the draft, a manager approves it.
+In this project build, it can search the policy documents, perform calculations, and read files explicitly
+placed in the `data/` directory. It is **not connected to a live SQL Server, ERP, CRM, inventory,
+order-management, customer-record, payment, or carrier system**. Any stock, sales, order, or customer
+figures must be supplied by the user or included in an approved input file. It **cannot** take money,
+place a supplier order, change stock levels, issue a refund, contact suppliers, or message a customer.
+Anything that changes money or stock needs an authorized person: the assistant prepares a draft only.
 
 ## A note about the demo data
 
